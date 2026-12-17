@@ -1,0 +1,286 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f7f3eb">
+  <title>Tic-Tac-Toe</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #202c32;
+      --muted: #66747a;
+      --paper: #f7f3eb;
+      --card: #fffdf8;
+      --line: #d8ddd7;
+      --x: #d85b46;
+      --o: #347b73;
+      --accent: #e9b84e;
+    }
+    * { box-sizing: border-box; }
+    body {
+      min-height: 100vh;
+      margin: 0;
+      display: grid;
+      place-items: center;
+      padding: 28px 16px;
+      background: radial-gradient(ellipse at 50% 0%, #fffaf0 0, var(--paper) 62%);
+      color: var(--ink);
+      font-family: ui-rounded, "Avenir Next", Avenir, system-ui, -apple-system, sans-serif;
+    }
+    main { width: min(100%, 460px); text-align: center; }
+    .eyebrow {
+      margin: 0 0 8px;
+      color: var(--o);
+      font-size: .75rem;
+      font-weight: 800;
+      letter-spacing: .18em;
+      text-transform: uppercase;
+    }
+    .back-to-story {
+      display: inline-block;
+      margin-bottom: 26px;
+      color: var(--muted);
+      font-size: .82rem;
+      font-weight: 700;
+      text-decoration: none;
+    }
+    .back-to-story:hover { color: var(--o); }
+    .back-to-story:focus-visible { outline: 3px solid var(--accent); outline-offset: 4px; }
+    h1 { margin: 0; font-size: clamp(2.5rem, 12vw, 4rem); line-height: 1; letter-spacing: -.065em; }
+    .intro { margin: 13px 0 25px; color: var(--muted); }
+    .panel {
+      padding: clamp(20px, 6vw, 30px);
+      border: 1px solid #e7e4db;
+      border-radius: 25px;
+      background: var(--card);
+      box-shadow: 0 18px 50px #34433a12, 0 3px 8px #34433a08;
+    }
+    .prompt { min-height: 28px; margin: 0 0 17px; font-size: 1.05rem; font-weight: 750; }
+    .choices { display: flex; justify-content: center; gap: 12px; margin: 0 0 23px; }
+    .choice {
+      min-width: 95px;
+      padding: 10px 18px;
+      border: 2px solid var(--line);
+      border-radius: 14px;
+      background: transparent;
+      color: var(--ink);
+      font: inherit;
+      font-size: 1.15rem;
+      font-weight: 850;
+      cursor: pointer;
+      transition: transform .15s ease, border-color .15s ease, background .15s ease;
+    }
+    .choice:hover { transform: translateY(-2px); border-color: var(--accent); }
+    .choice[aria-pressed="true"] { border-color: var(--accent); background: #fff5d9; }
+    .choice span { font-size: .78rem; font-weight: 650; }
+    .choice .x-mark { color: var(--x); }
+    .choice .o-mark { color: var(--o); }
+    .board {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      width: min(100%, 350px);
+      margin: 0 auto;
+    }
+    .square {
+      aspect-ratio: 1;
+      display: grid;
+      place-items: center;
+      border: 1px solid #e5e8e1;
+      border-radius: 17px;
+      background: #f4f5ef;
+      color: var(--ink);
+      font: inherit;
+      font-size: clamp(2.5rem, 15vw, 4.2rem);
+      font-weight: 850;
+      line-height: 1;
+      cursor: pointer;
+      transition: background .15s ease, transform .15s ease, box-shadow .15s ease;
+    }
+    .square:enabled:hover { transform: translateY(-2px); background: #eff1e9; box-shadow: 0 5px 12px #34433a12; }
+    .square:disabled { cursor: default; }
+    .square.mark-x { color: var(--x); }
+    .square.mark-o { color: var(--o); }
+    .square.winner { border-color: var(--accent); background: #fff3cd; }
+    .square:focus-visible, button:focus-visible { outline: 3px solid #e9b84e; outline-offset: 3px; }
+    .status { min-height: 27px; margin: 19px 0 0; color: var(--muted); font-weight: 650; }
+    .status strong { color: var(--ink); }
+    .new-game {
+      margin-top: 15px;
+      padding: 10px 17px;
+      border: 0;
+      border-radius: 999px;
+      background: var(--ink);
+      color: white;
+      font: inherit;
+      font-size: .9rem;
+      font-weight: 750;
+      cursor: pointer;
+      transition: transform .15s ease, background .15s ease;
+    }
+    .new-game:hover { transform: translateY(-1px); background: #35474e; }
+    .hint { margin: 18px 0 0; color: #8a938d; font-size: .82rem; }
+    @media (max-width: 380px) { .panel { padding: 18px 14px; } .board { gap: 7px; } .square { border-radius: 13px; } }
+    @media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; } }
+  </style>
+</head>
+<body>
+  <main>
+    <a class="back-to-story" href="fromscratch.html">← Back to Chile page</a>
+    <p class="eyebrow">A little friendly rivalry</p>
+    <h1>Tic-Tac-Toe</h1>
+    <p class="intro">Pick your mark, then claim a row.</p>
+
+    <section class="panel" aria-label="Tic-Tac-Toe game">
+      <p class="prompt" id="prompt">Choose X or O to get started</p>
+      <div class="choices" role="group" aria-label="Choose your mark">
+        <button class="choice" type="button" data-mark="X" aria-pressed="false"><span class="x-mark">X</span> <span>Play X</span></button>
+        <button class="choice" type="button" data-mark="O" aria-pressed="false"><span class="o-mark">O</span> <span>Play O</span></button>
+      </div>
+      <div class="board" role="group" aria-label="Tic-Tac-Toe board">
+        <button class="square" type="button" data-index="0" aria-label="Top left square, empty"></button>
+        <button class="square" type="button" data-index="1" aria-label="Top middle square, empty"></button>
+        <button class="square" type="button" data-index="2" aria-label="Top right square, empty"></button>
+        <button class="square" type="button" data-index="3" aria-label="Middle left square, empty"></button>
+        <button class="square" type="button" data-index="4" aria-label="Center square, empty"></button>
+        <button class="square" type="button" data-index="5" aria-label="Middle right square, empty"></button>
+        <button class="square" type="button" data-index="6" aria-label="Bottom left square, empty"></button>
+        <button class="square" type="button" data-index="7" aria-label="Bottom middle square, empty"></button>
+        <button class="square" type="button" data-index="8" aria-label="Bottom right square, empty"></button>
+      </div>
+      <p class="status" id="status" aria-live="polite">Select a mark to begin.</p>
+      <button class="new-game" id="new-game" type="button">New game</button>
+      <p class="hint">Three in a row wins. The computer takes the other mark.</p>
+    </section>
+  </main>
+  <script>
+    (() => {
+      const winningLines = [
+        [0, 1, 2], [3, 4, 5], [6, 7, 8],
+        [0, 3, 6], [1, 4, 7], [2, 5, 8],
+        [0, 4, 8], [2, 4, 6]
+      ];
+      const squareNames = [
+        "Top left", "Top middle", "Top right", "Middle left", "Center",
+        "Middle right", "Bottom left", "Bottom middle", "Bottom right"
+      ];
+      const squares = [...document.querySelectorAll(".square")];
+      const choiceButtons = [...document.querySelectorAll(".choice")];
+      const prompt = document.getElementById("prompt");
+      const status = document.getElementById("status");
+      const newGameButton = document.getElementById("new-game");
+
+      let board = Array(9).fill("");
+      let playerMark = "";
+      let computerMark = "";
+      let gameOver = false;
+      let thinking = false;
+
+      function getWinningLine(mark) {
+        return winningLines.find(line => line.every(index => board[index] === mark)) || null;
+      }
+
+      function render() {
+        squares.forEach((square, index) => {
+          const mark = board[index];
+          square.textContent = mark;
+          square.classList.toggle("mark-x", mark === "X");
+          square.classList.toggle("mark-o", mark === "O");
+          square.classList.remove("winner");
+          square.disabled = !playerMark || gameOver || thinking || Boolean(mark);
+          square.setAttribute("aria-label", `${squareNames[index]} square, ${mark || "empty"}`);
+        });
+        choiceButtons.forEach(button => {
+          button.setAttribute("aria-pressed", String(button.dataset.mark === playerMark));
+        });
+      }
+
+      function finish(mark, line) {
+        gameOver = true;
+        if (line) line.forEach(index => squares[index].classList.add("winner"));
+        if (mark === playerMark) {
+          status.innerHTML = "<strong>You win!</strong> Nicely played.";
+          prompt.textContent = "That's three in a row!";
+        } else if (mark === computerMark) {
+          status.innerHTML = "<strong>The computer wins.</strong> Try another round?";
+          prompt.textContent = "The computer got a row.";
+        } else {
+          status.innerHTML = "<strong>It's a draw.</strong> Want a rematch?";
+          prompt.textContent = "A close game!";
+        }
+        render();
+      }
+
+      function takeTurn(index, mark) {
+        board[index] = mark;
+        render();
+        const line = getWinningLine(mark);
+        if (line) {
+          finish(mark, line);
+          return true;
+        }
+        if (board.every(Boolean)) {
+          finish("", null);
+          return true;
+        }
+        return false;
+      }
+
+      function computerMove() {
+        const available = board.map((value, index) => value ? -1 : index).filter(index => index !== -1);
+        // Take a winning move, then block the player's winning move.
+        const findTacticalMove = mark => {
+          for (const index of available) {
+            board[index] = mark;
+            const wins = Boolean(getWinningLine(mark));
+            board[index] = "";
+            if (wins) return index;
+          }
+          return null;
+        };
+        const move = findTacticalMove(computerMark)
+          ?? findTacticalMove(playerMark)
+          ?? (available.includes(4) ? 4 : null)
+          ?? available[Math.floor(Math.random() * available.length)];
+        if (move !== undefined && move !== null) takeTurn(move, computerMark);
+        thinking = false;
+        render();
+      }
+
+      function startGame(mark) {
+        board = Array(9).fill("");
+        playerMark = mark;
+        computerMark = mark === "X" ? "O" : "X";
+        gameOver = false;
+        thinking = false;
+        prompt.textContent = `You are ${playerMark}. Choose a square.`;
+        status.textContent = `Your turn: ${playerMark}.`;
+        render();
+      }
+
+      choiceButtons.forEach(button => button.addEventListener("click", () => startGame(button.dataset.mark)));
+      squares.forEach(square => square.addEventListener("click", () => {
+        const index = Number(square.dataset.index);
+        if (!playerMark || gameOver || thinking || board[index]) return;
+        if (takeTurn(index, playerMark)) return;
+        thinking = true;
+        status.textContent = "Computer is thinking…";
+        render();
+        window.setTimeout(computerMove, 420);
+      }));
+      newGameButton.addEventListener("click", () => {
+        board = Array(9).fill("");
+        playerMark = "";
+        computerMark = "";
+        gameOver = false;
+        thinking = false;
+        prompt.textContent = "Choose X or O to get started";
+        status.textContent = "Select a mark to begin.";
+        render();
+      });
+      render();
+    })();
+  </script>
+</body>
+</html>
